@@ -3,9 +3,8 @@ import { createGlobalState } from "@vueuse/core";
 import { AppConfig, poeWebApi } from "@/web/Config";
 import { Host } from "./IPC";
 
-// pc-ggg, pc-garena
-// const PERMANENT_SC = ['Standard', '標準模式']
-// const PERMANENT_HC = ["Hardcore", "專家模式"];
+const STANDARD_IDS = ["Standard", "標準模式"];
+const HARDCORE_IDS = ["Hardcore", "專家模式"];
 
 interface TradeLeague {
   id: string;
@@ -55,22 +54,32 @@ export const useLeagues = createGlobalState(() => {
       if (!response.ok)
         throw new Error(JSON.stringify(Object.fromEntries(response.headers)));
       const leagues: { result: TradeLeague[] } = await response.json();
+      if (!leagues.result.length) throw new Error("No trade leagues available");
       tradeLeagues.value = leagues.result.map((league) => {
         return { id: league.id, isPopular: true, text: league.text };
       });
 
-      const leagueIsAlive = tradeLeagues.value.some(
-        (league) => league.id === selectedId.value,
+      const saved = selectedId.value;
+      if (
+        saved &&
+        (isPrivateLeague(saved) ||
+          tradeLeagues.value.some(({ id }) => id === saved))
+      )
+        return;
+
+      // The trade API does not flag challenge leagues and the order changes between seasons.
+      const challenge = tradeLeagues.value.find(
+        ({ id }) =>
+          !STANDARD_IDS.includes(id) &&
+          !HARDCORE_IDS.includes(id) &&
+          !id.startsWith("HC ") &&
+          !id.startsWith("專家模式 ") &&
+          !isPrivateLeague(id),
       );
-      if (!leagueIsAlive && !isPrivateLeague(selectedId.value ?? "")) {
-        if (tradeLeagues.value.length > 2) {
-          const TMP_CHALLENGE = 2;
-          selectedId.value = tradeLeagues.value[TMP_CHALLENGE].id;
-        } else {
-          const STANDARD = 0;
-          selectedId.value = tradeLeagues.value[STANDARD].id;
-        }
-      }
+      const standard = tradeLeagues.value.find(({ id }) =>
+        STANDARD_IDS.includes(id),
+      );
+      selectedId.value = (challenge ?? standard ?? tradeLeagues.value[0]).id;
     } catch (e) {
       error.value = (e as Error).message;
     } finally {
