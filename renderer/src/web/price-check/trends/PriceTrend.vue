@@ -214,14 +214,12 @@ export default defineComponent({
         };
       } = {
         price,
-        change: entry.sparkline.data
-          ? deltaFromGraph(entry.sparkline.data)
-          : undefined,
+        change: entry.history ? deltaFromGraph(entry.history) : undefined,
         url: entry.url,
       };
 
-      if ("volumePrimaryValue" in entry) {
-        const perHour = autoCurrency(entry.volumePrimaryValue);
+      if (entry.volume) {
+        const perHour = autoCurrency(entry.volume.primaryValue);
 
         const itemsPerHour =
           perHour!.min /
@@ -231,7 +229,7 @@ export default defineComponent({
           currency: perHour!.currency,
           primaryVolumePerHour: displayRounding(perHour!.min),
           itemsPerHour: displayRounding(itemsPerHour!, false, true),
-          highestVolumeCurrency: entry.maxVolumeCurrency,
+          highestVolumeCurrency: entry.volume.currency,
         };
       }
 

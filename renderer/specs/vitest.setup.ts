@@ -6,6 +6,7 @@ import { Config, TipsFrequency } from "@/web/Config";
 
 vi.mock("@/web/Config", async () => {
   return {
+    poeWebApi: () => "www.pathofexile.com",
     AppConfig: vi.fn((type?: string) => {
       if (!type) {
         return mockConfig;
